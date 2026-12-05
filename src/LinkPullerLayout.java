@@ -1,0 +1,169 @@
+import java.awt.*;
+import java.awt.event.*;
+import javax.swing.*;
+import java.net.*;
+import java.io.*;
+
+public class LinkPullerLayout implements ActionListener {
+    private JFrame mainFrame;
+    private JLabel statusLabel;
+    private JPanel controlPanel;
+    private JTextArea linkOutput;
+    private JTextArea urlInput;//typing area
+    private int WIDTH=800;
+    private int HEIGHT=700;
+
+
+    public LinkPullerLayout() {
+        prepareGUI();
+    }
+
+    public static void main(String[] args) {
+        LinkPullerLayout swingControlDemo = new LinkPullerLayout();
+        swingControlDemo.showEventDemo();
+    }
+    private void prepareGUI() {
+        mainFrame = new JFrame("Java SWING Examples");
+        mainFrame.setSize(WIDTH, HEIGHT);
+        mainFrame.setLayout(new BorderLayout());
+        mainFrame.setBackground(Color.BLUE);
+
+        statusLabel = new JLabel("Input: ");
+        urlInput = new JTextArea(1,50);
+        urlInput.setBackground(new Color(204, 229, 255)); // cite: learned this from https://javatechniques.com/blog/setting-jtextpane-font-and-color/
+        linkOutput = new JTextArea();
+        linkOutput.setBackground(new Color(204, 229, 255));
+        linkOutput.setEditable(false);
+        JPanel inputPanel = new JPanel();
+        inputPanel.add(statusLabel);
+        inputPanel.add(urlInput);
+
+        JScrollPane scrollPane = new JScrollPane(linkOutput);
+
+
+
+
+        mainFrame.addWindowListener(new WindowAdapter() {
+            public void windowClosing(WindowEvent windowEvent) {
+                System.exit(0);
+            }
+        });
+        controlPanel = new JPanel();
+        JPanel topPanel = new JPanel();
+        topPanel.setLayout(new GridLayout(2,1));
+        topPanel.add(inputPanel);
+        topPanel.add(controlPanel);
+        mainFrame.add(topPanel, BorderLayout.NORTH);
+        mainFrame.add(scrollPane, BorderLayout.CENTER);
+
+
+        mainFrame.setVisible(true);
+    }
+
+    private void showEventDemo() {
+
+        JButton submitButton = new JButton("Submit");
+
+        //set color of buttons, cite: https://docs.oracle.com/en/java/javase/index.html
+        submitButton.setOpaque(true);
+        submitButton.setContentAreaFilled(true); // Ensure content area is filled
+        submitButton.setBorderPainted(false);
+
+        submitButton.setBackground(new Color(204, 229, 255));
+
+
+
+        JButton resetButton = new JButton("Reset");
+
+        resetButton.setOpaque(true);
+        resetButton.setContentAreaFilled(true); // Ensure content area is filled
+        resetButton.setBorderPainted(false);
+
+        resetButton.setBackground(new Color(204, 229, 255));
+
+
+        submitButton.setActionCommand("Submit");
+        resetButton.setActionCommand("Reset");
+
+
+        submitButton.addActionListener(new ButtonClickListener());
+        resetButton.addActionListener(new ButtonClickListener());
+
+
+
+        controlPanel.add(submitButton);
+        controlPanel.add(resetButton);
+
+
+
+        mainFrame.setVisible(true);
+    }
+
+    @Override
+    public void actionPerformed(ActionEvent e) {
+
+    }
+
+    private class ButtonClickListener implements ActionListener {
+        public void actionPerformed(ActionEvent e) {
+            String command = e.getActionCommand();
+
+            if (command.equals("Submit")) {
+                String website = (urlInput.getText());
+                try {
+                    URL fred = new URL(website);
+
+                    URLConnection urlc = fred.openConnection();
+                    urlc.setRequestProperty("User-Agent", "Mozilla 5.0 (Windows; U; " + "Windows NT 5.1; en-US; rv:1.8.0.11) ");
+                    BufferedReader reader = new BufferedReader(
+                            new InputStreamReader(urlc.getInputStream()));
+                    String line;
+                    //counter for spicy extension counting links
+                    int counter = 0;
+                    while ((line = reader.readLine()) != null) {
+                        //starting point of a link
+                        int start = line.indexOf("href=");
+                        //while loop for if link is found
+                        while (start != -1) {
+                            start += 5;
+                            //search for whether its a single quote or double that encloses the link
+                            char singleDouble = line.charAt(start);
+                            //add one to start after the href=" or href='
+                            start++;
+                            int end = line.indexOf(singleDouble, start);
+                            //if no link is found, break, end the while loop and go to next line
+                            if (end == -1) {
+                                break;
+                            }
+                            //link is from the start point, href, to end, ",
+                            String theLink = line.substring(start, end);
+
+                            //partial link check/fix
+                            //if the link is partial, add the original url, like the base one to it
+                            if(!(theLink.contains(":")) || (theLink.startsWith("."))||(theLink.startsWith("/")) || (theLink.startsWith("#")))
+                            {
+                                theLink = new URL(fred, theLink).toString();
+                            }
+                            //check if link has the filter word, and if so, add 1 too link counter
+                            linkOutput.setText(linkOutput.getText() + theLink +  "\n");
+                            counter++;
+                        /*now search for more link starting from the end, so
+                        it can print multiple in the same line */
+                            start = line.indexOf("href=", end + 1);
+                        }
+                    }
+                    reader.close();
+
+                } catch(Exception ex) {
+                    System.out.println(ex);
+                }
+            } else if (command.equals("Reset")) {
+                urlInput.setText("");
+                linkOutput.setText("");
+            }
+            else if (command.equals("All Caps")) {
+                linkOutput.setText(urlInput.getText().toUpperCase());
+            }
+        }
+    }
+}
