@@ -164,6 +164,7 @@ public class LinkPullerLayout implements ActionListener {
             else if (command.equals("All Caps")) {
                 linkOutput.setText(urlInput.getText().toUpperCase());
             }
+            //
         }
     }
 }
