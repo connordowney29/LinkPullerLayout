@@ -121,6 +121,8 @@ public class LinkPullerLayout implements ActionListener {
                     String line;
                     //counter for spicy extension counting links
                     int counter = 0;
+                    int totalLinks = 0;
+                    int spacingSpace = 0;
                     while ((line = reader.readLine()) != null) {
                         //starting point of a link
                         int start = line.indexOf("href=");
@@ -144,10 +146,17 @@ public class LinkPullerLayout implements ActionListener {
                             if (!(theLink.contains(":")) || (theLink.startsWith(".")) || (theLink.startsWith("/")) || (theLink.startsWith("#"))) {
                                 theLink = new URL(websiteURL, theLink).toString();
                             }
+                            totalLinks++;
                             //check if link has the filter word, and if so, add 1 too link counter
                             if(theLink.contains(filterWord)) {
                                 linkOutput.setText(linkOutput.getText() + theLink + "\n");
+                                spacingSpace++;
                                 counter++;
+
+                                if ((spacingSpace == 2)) {
+                                    linkOutput.setText(linkOutput.getText() + "\n");
+                                    spacingSpace = 0;
+                                }
                             }
                         /*now search for more link starting from the end, so
                         it can print multiple in the same line */
@@ -155,19 +164,28 @@ public class LinkPullerLayout implements ActionListener {
                         }
                     }
                     reader.close();
-                    if (counter == 1)
+                    if(totalLinks == 0) {
+                        linkOutput.setText("No links found from the URL!");
+                    }
+                    else if (counter == 1)
                     {
                         linkOutput.setText(linkOutput.getText() + "\n1 link found");
                     }
                     else
                     {
                         linkOutput.setText(linkOutput.getText() + "\n" + counter + " links found");
+                        if(counter == 0) {
+                            linkOutput.setText(linkOutput.getText() + "\n" + "Your filter word matched no links! Try a more common one!");
+                        }
                     }
 
-                } catch (Exception ex) {
-                    System.out.println(ex);
                 }
-
+                catch (MalformedURLException ex) {
+                    linkOutput.setText("Please enter a valid URL!");
+                }
+                catch (Exception ex) {
+                    System.out.println("Could not read this website! " + ex.getMessage());
+                }
             }
             else if (command.equals("Reset")) {
                 urlInput.setText("");
