@@ -7,9 +7,11 @@ import java.io.*;
 public class LinkPullerLayout implements ActionListener {
     private JFrame mainFrame;
     private JLabel statusLabel;
+    private JLabel filterLabel;
     private JPanel controlPanel;
     private JTextArea linkOutput;
-    private JTextArea urlInput;//typing area
+    private JTextArea urlInput;
+    private JTextArea filterInput;//typing area
     private int WIDTH=800;
     private int HEIGHT=700;
 
@@ -19,20 +21,19 @@ public class LinkPullerLayout implements ActionListener {
     }
 
     public static void main(String[] args) {
-        LinkPullerLayout swingControlDemo = new LinkPullerLayout();
-        swingControlDemo.showEventDemo();
+        LinkPullerLayout linkPuller = new LinkPullerLayout();
+        linkPuller.showEventDemo();
     }
     private void prepareGUI() {
-        mainFrame = new JFrame("Java SWING Examples");
+        mainFrame = new JFrame("LinkPullerLayout");
         mainFrame.setSize(WIDTH, HEIGHT);
         mainFrame.setLayout(new BorderLayout());
-        mainFrame.setBackground(Color.BLUE);
+
 
         statusLabel = new JLabel("Input: ");
         urlInput = new JTextArea(1,50);
-        urlInput.setBackground(new Color(204, 229, 255)); // cite: learned this from https://javatechniques.com/blog/setting-jtextpane-font-and-color/
         linkOutput = new JTextArea();
-        linkOutput.setBackground(new Color(204, 229, 255));
+        linkOutput.setBackground(new Color(204, 229, 255)); // cite: learned this from https://javatechniques.com/blog/setting-jtextpane-font-and-color/
         linkOutput.setEditable(false);
         JPanel inputPanel = new JPanel();
         inputPanel.add(statusLabel);
@@ -63,37 +64,29 @@ public class LinkPullerLayout implements ActionListener {
     private void showEventDemo() {
 
         JButton submitButton = new JButton("Submit");
-
-        //set color of buttons, cite: https://docs.oracle.com/en/java/javase/index.html
-        submitButton.setOpaque(true);
-        submitButton.setContentAreaFilled(true); // Ensure content area is filled
-        submitButton.setBorderPainted(false);
-
-        submitButton.setBackground(new Color(204, 229, 255));
-
-
-
         JButton resetButton = new JButton("Reset");
-
-        resetButton.setOpaque(true);
-        resetButton.setContentAreaFilled(true); // Ensure content area is filled
-        resetButton.setBorderPainted(false);
-
-        resetButton.setBackground(new Color(204, 229, 255));
-
+        JButton refineButton = new JButton("Refine");
 
         submitButton.setActionCommand("Submit");
         resetButton.setActionCommand("Reset");
+        refineButton.setActionCommand("Refine");
 
 
         submitButton.addActionListener(new ButtonClickListener());
         resetButton.addActionListener(new ButtonClickListener());
+        refineButton.addActionListener(new ButtonClickListener());
 
 
 
         controlPanel.add(submitButton);
         controlPanel.add(resetButton);
 
+        filterLabel = new JLabel("Filter: ");
+        controlPanel.add(filterLabel);
+        filterInput = new JTextArea(1,10);
+        controlPanel.add(filterInput);
+
+        controlPanel.add(refineButton);
 
 
         mainFrame.setVisible(true);
@@ -108,12 +101,20 @@ public class LinkPullerLayout implements ActionListener {
         public void actionPerformed(ActionEvent e) {
             String command = e.getActionCommand();
 
-            if (command.equals("Submit")) {
+            if (command.equals("Submit") || command.equals("Refine"))  {
+                linkOutput.setText("");
                 String website = (urlInput.getText());
-                try {
-                    URL fred = new URL(website);
 
-                    URLConnection urlc = fred.openConnection();
+                String filterWord = "";
+                if(command.equals("Refine")) {
+                    filterWord = filterInput.getText();
+
+                }
+
+                try {
+                    URL websiteURL = new URL(website);
+
+                    URLConnection urlc = websiteURL.openConnection();
                     urlc.setRequestProperty("User-Agent", "Mozilla 5.0 (Windows; U; " + "Windows NT 5.1; en-US; rv:1.8.0.11) ");
                     BufferedReader reader = new BufferedReader(
                             new InputStreamReader(urlc.getInputStream()));
@@ -140,29 +141,39 @@ public class LinkPullerLayout implements ActionListener {
 
                             //partial link check/fix
                             //if the link is partial, add the original url, like the base one to it
-                            if(!(theLink.contains(":")) || (theLink.startsWith("."))||(theLink.startsWith("/")) || (theLink.startsWith("#")))
-                            {
-                                theLink = new URL(fred, theLink).toString();
+                            if (!(theLink.contains(":")) || (theLink.startsWith(".")) || (theLink.startsWith("/")) || (theLink.startsWith("#"))) {
+                                theLink = new URL(websiteURL, theLink).toString();
                             }
                             //check if link has the filter word, and if so, add 1 too link counter
-                            linkOutput.setText(linkOutput.getText() + theLink +  "\n");
-                            counter++;
+                            if(theLink.contains(filterWord)) {
+                                linkOutput.setText(linkOutput.getText() + theLink + "\n");
+                                counter++;
+                            }
                         /*now search for more link starting from the end, so
                         it can print multiple in the same line */
                             start = line.indexOf("href=", end + 1);
                         }
                     }
                     reader.close();
+                    if (counter == 1)
+                    {
+                        linkOutput.setText(linkOutput.getText() + "\n1 link found");
+                    }
+                    else
+                    {
+                        linkOutput.setText(linkOutput.getText() + "\n" + counter + " links found");
+                    }
 
-                } catch(Exception ex) {
+                } catch (Exception ex) {
                     System.out.println(ex);
                 }
-            } else if (command.equals("Reset")) {
+
+            }
+            else if (command.equals("Reset")) {
                 urlInput.setText("");
                 linkOutput.setText("");
-            }
-            else if (command.equals("All Caps")) {
-                linkOutput.setText(urlInput.getText().toUpperCase());
+                filterInput.setText("");
+
             }
             //
         }
