@@ -37,7 +37,7 @@ public class LinkPullerLayout implements ActionListener {
         statusLabel = new JLabel("Input: ");
         urlInput = new JTextArea(1,50);
         linkOutput = new JTextArea();
-        //set color to make it look nice
+        //set color to make it look nice and spicy extension
         linkOutput.setBackground(new Color(204, 229, 255)); // cite: learned this from https://javatechniques.com/blog/setting-jtextpane-font-and-color/
         linkOutput.setEditable(false);
         JPanel inputPanel = new JPanel();
@@ -156,7 +156,7 @@ public class LinkPullerLayout implements ActionListener {
                             if (end == -1) {
                                 break;
                             }
-                            //link is from the start point, href, to end, ",
+                            //link is from the start point, href, to end,' or ",
                             String theLink = line.substring(start, end);
 
                             //partial link check/fix
